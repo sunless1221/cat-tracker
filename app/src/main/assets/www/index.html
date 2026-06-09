@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1117">
+<title>CAT Prep Tracker</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#1c2333;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--teal:#39d0a0;--teal-dim:#1a4a3a;--green:#3fb950;--green-dim:#1a3a22;--red:#f85149;--red-dim:#3a1a1a;--yellow:#d29922;--yellow-dim:#3a2e10;--blue:#58a6ff;--blue-dim:#0d2a4a;--purple:#bc8cff;--purple-dim:#2d1f4a;--radius:10px;--radius-sm:6px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;overscroll-behavior:none}
+.app{max-width:900px;margin:0 auto;padding:12px 14px;padding-bottom:30px}
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:8px;flex-wrap:wrap}
+.app-title{font-size:17px;font-weight:700;letter-spacing:0.12em;color:var(--teal)}
+.app-sub{font-size:10px;color:var(--muted);letter-spacing:0.06em;margin-top:2px}
+.month-nav{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 8px}
+.month-nav button{background:none;border:none;color:var(--teal);cursor:pointer;font-size:20px;padding:0 2px;line-height:1;min-width:30px;min-height:30px}
+.month-nav span{font-size:13px;font-weight:500;min-width:105px;text-align:center;color:var(--text)}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 6px;text-align:center}
+.stat-val{font-size:20px;font-weight:700}
+.stat-lbl{font-size:9px;color:var(--muted);margin-top:2px;letter-spacing:0.05em;text-transform:uppercase}
+.quote-banner{background:var(--surface2);border-left:3px solid var(--teal);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:10px 14px;margin-bottom:14px;font-size:13px;color:var(--muted);font-style:italic;cursor:pointer;user-select:none;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.quote-banner span{font-size:10px;opacity:0.5;margin-top:3px}
+.roast-overlay{background:rgba(248,81,73,0.12);border:1px solid var(--red);display:flex;align-items:center;justify-content:center;padding:12px 16px;margin:8px 0 14px;border-radius:var(--radius);min-height:52px}
+.roast-text{font-size:15px;font-weight:600;color:var(--red);text-align:center}
+.roast-overlay.hidden{display:none}
+.heatmap-title{font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:0.1em;text-transform:uppercase}
+.calendar-mini{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:14px}
+.cal-day{height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}
+.cal-day.has-data{background:var(--teal-dim);color:var(--teal)}
+.cal-day.full{background:var(--teal);color:#000;font-weight:700}
+.cal-day.today{outline:1.5px solid var(--teal);outline-offset:-1px}
+.cal-day.empty{opacity:0;pointer-events:none}
+.habit-section{margin-bottom:18px}
+.section-title{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;padding-left:2px}
+.habit-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:6px}
+.habit-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;gap:8px}
+.habit-name{font-size:13px;font-weight:500}
+.habit-meta{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.habit-pct{font-weight:600}
+.prog-bar{height:4px;background:var(--border);border-radius:2px;margin-bottom:8px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px;transition:width 0.3s}
+.days-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.days-grid{display:flex;gap:4px;min-width:max-content}
+.day-cell{display:flex;flex-direction:column;align-items:center;gap:2px}
+.day-num{font-size:9px;color:var(--muted);text-align:center}
+.cb{width:30px;height:30px;border-radius:5px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;font-weight:700;transition:background 0.1s,border-color 0.1s,transform 0.08s;user-select:none;-webkit-user-select:none;min-width:30px;min-height:30px}
+.cb:active{transform:scale(0.84)}
+.cb.state-1{background:var(--green-dim);border-color:var(--green);color:var(--green)}
+.cb.state-2{background:var(--red-dim);border-color:var(--red);color:var(--red)}
+.bottom-tip{text-align:center;font-size:11px;color:var(--muted);padding:16px 0 8px}
+.sync-bar{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;margin-bottom:14px;font-size:12px;gap:8px;flex-wrap:wrap}
+.sync-status{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0}
+.sync-dot.syncing{background:var(--yellow)}
+.sync-dot.error{background:var(--red)}
+.sync-id{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.sync-id input{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:4px 8px;font-size:12px;width:110px;min-height:32px}
+.sync-btn{background:none;border:1px solid var(--border);color:var(--muted);border-radius:var(--radius-sm);padding:4px 10px;font-size:12px;cursor:pointer;min-height:32px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top-bar">
+    <div>
+      <div class="app-title">CAT PREP TRACKER</div>
+      <div class="app-sub">2025 · Stay consistent or stay average</div>
+    </div>
+    <div class="month-nav">
+      <button onclick="shiftMonth(-1)">‹</button>
+      <span id="month-label">August 2025</span>
+      <button onclick="shiftMonth(1)">›</button>
+    </div>
+  </div>
+
+  <div class="sync-bar">
+    <div class="sync-status"><div class="sync-dot" id="sync-dot"></div><span id="sync-txt">Saved locally</span></div>
+    <div class="sync-id">
+      <span style="color:var(--muted);font-size:11px">Your ID:</span>
+      <input type="text" id="user-id-input" placeholder="set an ID to sync" />
+      <button class="sync-btn" onclick="applyUserId()">Apply</button>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-val" id="stat-rate" style="color:var(--teal)">0%</div><div class="stat-lbl">Success</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-streak" style="color:#f08030">0 🔥</div><div class="stat-lbl">Streak</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-done" style="color:var(--green)">0</div><div class="stat-lbl">Today</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-total" style="color:var(--muted)">0</div><div class="stat-lbl">Total</div></div>
+  </div>
+
+  <div class="quote-banner" id="quote-banner" onclick="nextQuote()">
+    <div id="quote-text">Loading...</div>
+    <span>tap to change</span>
+  </div>
+
+  <div class="roast-overlay hidden" id="roast-overlay">
+    <div class="roast-text" id="roast-text">Teri kya hi aukaat hai 💀</div>
+  </div>
+
+  <div class="heatmap-title">This month at a glance</div>
+  <div class="calendar-mini" id="cal-mini"></div>
+
+  <div id="habits-container"></div>
+  <div class="bottom-tip" id="bottom-tip">💡 IIM ya settle — no in between.</div>
+</div>
+
+<script>
+const HABITS=[
+  {id:'morning',name:'Morning Routine',section:'Daily Habits',color:'#39d0a0',dimColor:'#1a4a3a'},
+  {id:'dilr',name:'DILR',section:'Daily Habits',color:'#bc8cff',dimColor:'#2d1f4a'},
+  {id:'quant',name:'Quant',section:'Daily Habits',color:'#58a6ff',dimColor:'#0d2a4a'},
+  {id:'varc',name:'VARC',section:'Daily Habits',color:'#39d0a0',dimColor:'#1a4a3a'},
+  {id:'revision',name:'Revision',section:'Daily Habits',color:'#ed8936',dimColor:'#3a2510'},
+  {id:'assign',name:'Assignments',section:'Weekly Goals',color:'#f85149',dimColor:'#3a1a1a'},
+  {id:'tests',name:'Tests',section:'Weekly Goals',color:'#3fb950',dimColor:'#1a3a22'},
+  {id:'mocks',name:'Mock CATs',section:'Weekly Goals',color:'#d29922',dimColor:'#3a2e10'},
+];
+const QUOTES=["Jo aaj nahi padhega, woh kal regret karega.","CAT lega tu, bas chhod mat.","IIM ki seat tere naam hai — prove it.","Consistency beats talent when talent doesn't work.","Ek din skip = ek din behind everyone else.","Topper bhi struggle karta hai. Tu bhi kar.","Pain is temporary, IIM is forever.","Aaj ka effort kal ka rank banata hai.","Focus. No excuses. No shortcuts.","The grind you put in today = the life you live tomorrow."];
+const TIPS=["IIM ya settle — no in between.","Speed + accuracy = CAT success.","Mock tests are your real teacher.","Review mistakes more than new topics.","Sleep 7hrs. Brain works better.","Time blocked = time saved."];
+const ROASTS=["Teri kya hi aukaat hai 💀","Skip karne se IIM nahi milega bhai.","Is hisaab se toh B.Com pass karega.","Ghar wale poochh rahe hain kya? 😂","Yaar seriously, uth aur padh.","CAT mein air 1 chahiye aur tu yahan chhod raha hai?"];
+
+let userId=localStorage.getItem('cat_uid')||'';
+let state={};
+let curYear=2025,curMonth=7,quoteIdx=0,roastTimer=null,saveDebounce=null;
+
+function getDays(y,m){return new Date(y,m+1,0).getDate()}
+function getFirstDay(y,m){return new Date(y,m,1).getDay()}
+function getDayName(y,m,d){return['Su','Mo','Tu','We','Th','Fr','Sa'][new Date(y,m,d).getDay()]}
+function sk(m,d,id){return curYear+'_'+m+'_'+d+'_'+id}
+function storKey(){return userId?'cat_state_'+userId:'cat_state_local'}
+
+function loadState(){
+  try{const r=localStorage.getItem(storKey());state=r?JSON.parse(r):{}}catch(e){state={}}
+  if(userId)document.getElementById('user-id-input').value=userId;
+  render();
+}
+
+function saveState(){
+  clearTimeout(saveDebounce);
+  saveDebounce=setTimeout(()=>{
+    setSyncStatus('syncing','Saving...');
+    try{localStorage.setItem(storKey(),JSON.stringify(state));setSyncStatus('ok','Saved'+(userId?' · ID: '+userId:''))}
+    catch(e){setSyncStatus('error','Save failed')}
+  },400);
+}
+
+function setSyncStatus(s,t){
+  const d=document.getElementById('sync-dot');
+  d.className='sync-dot'+(s==='syncing'?' syncing':s==='error'?' error':'');
+  document.getElementById('sync-txt').textContent=t;
+}
+
+function applyUserId(){
+  const v=document.getElementById('user-id-input').value.trim();
+  if(!v)return;
+  userId=v;localStorage.setItem('cat_uid',userId);
+  loadState();
+}
+
+function cycleCell(m,d,id){
+  const k=sk(m,d,id);
+  const cur=state[k]||0;
+  state[k]=(cur+1)%3;
+  if(state[k]===0)showRoast();
+  else hideRoast();
+  saveState();
+  rerenderHabit(id);
+  updateStats();
+  renderCalMini();
+}
+
+function showRoast(){
+  const ov=document.getElementById('roast-overlay');
+  document.getElementById('roast-text').textContent=ROASTS[Math.floor(Math.random()*ROASTS.length)];
+  ov.classList.remove('hidden');
+  clearTimeout(roastTimer);
+  roastTimer=setTimeout(hideRoast,2500);
+}
+function hideRoast(){document.getElementById('roast-overlay').classList.add('hidden')}
+function nextQuote(){quoteIdx=(quoteIdx+1)%QUOTES.length;document.getElementById('quote-text').textContent=QUOTES[quoteIdx]}
+function shiftMonth(dir){curMonth+=dir;if(curMonth>11){curMonth=0;curYear++}if(curMonth<0){curMonth=11;curYear--}render()}
+
+function render(){
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('month-label').textContent=months[curMonth]+' '+curYear;
+  quoteIdx=Math.floor(Math.random()*QUOTES.length);
+  document.getElementById('quote-text').textContent=QUOTES[quoteIdx];
+  document.getElementById('bottom-tip').textContent='💡 '+TIPS[Math.floor(Math.random()*TIPS.length)];
+  renderHabits();updateStats();renderCalMini();
+}
+
+function renderHabits(){
+  const container=document.getElementById('habits-container');
+  const sections={};
+  HABITS.forEach(h=>{if(!sections[h.section])sections[h.section]=[];sections[h.section].push(h)});
+  let html='';
+  Object.entries(sections).forEach(([sec,habits])=>{
+    html+='<div class="habit-section"><div class="section-title">'+sec+'</div>';
+    habits.forEach(h=>{html+=buildCard(h)});
+    html+='</div>';
+  });
+  container.innerHTML=html;
+}
+
+function buildCard(h){
+  const days=getDays(curYear,curMonth);
+  let done=0;
+  for(let d=1;d<=days;d++){if((state[sk(curMonth,d,h.id)]||0)===1)done++}
+  const pct=Math.round(done/days*100);
+  let cells='';
+  for(let d=1;d<=days;d++){
+    const s=state[sk(curMonth,d,h.id)]||0;
+    const cls=s===1?'cb state-1':s===2?'cb state-2':'cb';
+    const sym=s===1?'✓':s===2?'✕':'';
+    cells+='<div class="day-cell"><div class="day-num">'+d+'</div><div class="'+cls+'" onclick="cycleCell('+curMonth+','+d+',\''+h.id+'\')">'+sym+'</div></div>';
+  }
+  return '<div class="habit-card" id="hcard-'+h.id+'"><div class="habit-header"><div class="habit-name">'+h.name+'</div><div class="habit-meta"><span>'+done+'/'+days+'</span><span class="habit-pct" style="color:'+h.color+'">'+pct+'%</span></div></div><div class="prog-bar"><div class="prog-fill" style="width:'+pct+'%;background:'+h.color+'"></div></div><div class="days-scroll"><div class="days-grid">'+cells+'</div></div></div>';
+}
+
+function rerenderHabit(id){
+  const h=HABITS.find(x=>x.id===id);
+  if(!h)return;
+  const el=document.getElementById('hcard-'+id);
+  if(!el)return;
+  const tmp=document.createElement('div');
+  tmp.innerHTML=buildCard(h);
+  el.replaceWith(tmp.firstChild);
+}
+
+function renderCalMini(){
+  const days=getDays(curYear,curMonth);
+  const firstDay=getFirstDay(curYear,curMonth);
+  const today=new Date();
+  const isNow=today.getMonth()===curMonth&&today.getFullYear()===curYear;
+  let html='';
+  for(let i=0;i<firstDay;i++)html+='<div class="cal-day empty"></div>';
+  for(let d=1;d<=days;d++){
+    let done=0;
+    HABITS.forEach(h=>{if((state[sk(curMonth,d,h.id)]||0)===1)done++});
+    const cls=done===HABITS.length&&done>0?'full':done>0?'has-data':'';
+    const tc=(isNow&&d===today.getDate())?' today':'';
+    html+='<div class="cal-day '+cls+tc+'">'+d+'</div>';
+  }
+  document.getElementById('cal-mini').innerHTML=html;
+}
+
+function updateStats(){
+  const days=getDays(curYear,curMonth);
+  let totalDone=0,todayDone=0;
+  const total=HABITS.length*days;
+  const today=new Date();
+  const isNow=today.getMonth()===curMonth&&today.getFullYear()===curYear;
+  const tn=today.getDate();
+  HABITS.forEach(h=>{
+    for(let d=1;d<=days;d++){
+      if((state[sk(curMonth,d,h.id)]||0)===1){totalDone++;if(isNow&&d===tn)todayDone++}
+    }
+  });
+  const rate=Math.round(totalDone/total*100);
+  const rateEl=document.getElementById('stat-rate');
+  rateEl.textContent=rate+'%';
+  rateEl.style.color=rate>=75?'#39d0a0':rate>=40?'#d29922':'#f85149';
+  document.getElementById('stat-done').textContent=todayDone;
+  document.getElementById('stat-total').textContent=totalDone;
+  let streak=0;
+  if(isNow){for(let d=tn;d>=1;d--){const dd=HABITS.filter(h=>(state[sk(curMonth,d,h.id)]||0)===1).length;if(dd>0)streak++;else break}}
+  document.getElementById('stat-streak').textContent=streak+' 🔥';
+}
+
+document.getElementById('user-id-input').addEventListener('keydown',e=>{if(e.key==='Enter')applyUserId()});
+loadState();
+</script>
+</body>
+</html>
